@@ -193,7 +193,7 @@ Slugs are normalized automatically — `Testing Conventions`, `testing_conventio
 specivo_create_wiki(
     project_key="FOO",
     title="Testing Conventions",
-    body="Markdown body...",
+    text="Markdown body...",
     parent_slug="engineering",  # optional, for hierarchy
 )
 ```
@@ -208,13 +208,35 @@ Rules that save pain later:
 For incremental changes:
 
 ```
-specivo_edit_wiki(project_key="FOO", slug="...", body="...")        # full replace
-specivo_append_wiki(project_key="FOO", slug="...", content="...")   # add at end
+specivo_edit_wiki(project_key="FOO", slug="...",
+                  search_text="exact old text", replace_text="new text")  # first match only
+specivo_append_wiki(project_key="FOO", slug="...", text="...")             # at the end
+specivo_append_wiki(project_key="FOO", slug="...", text="...",
+                    position="after:## Section")                            # after a heading
 specivo_replace_wiki_section(project_key="FOO", slug="...",
-                             section="Header", content="...")        # section surgery
+                             heading="## Section", text="...")              # a section's body
 ```
 
-Prefer section-level edits over full rewrites when you only need to change part of a page — it's safer and produces a cleaner history.
+All three change only part of the page: read it (or `specivo_read_wiki_section`) first to get the exact text or heading. They are cheaper and safer than rewriting the whole page, and produce a cleaner history.
+
+## Tags
+
+Issues and wiki pages share one flat set of tags per project (case-insensitive names, optional colours). Tags are how people filter and group pages and issues in the UI, so use them instead of writing keywords into the body.
+
+```
+specivo_list_tags(project_key="FOO")                         # existing vocabulary + usage counts
+specivo_tag(target_ref="FOO-123", op="add", value=["search", "performance"])
+specivo_tag(target_ref="wiki:FOO/testing-conventions", op="add", value="testing")
+specivo_tag(target_ref="FOO-123", op="get")                  # current tags
+specivo_tag(target_ref="FOO-123", op="remove", value="performance")
+specivo_tag(target_ref="FOO-123", op="set", value=["search"]) # replace the whole set
+```
+
+- `specivo_create_issue` and `specivo_create_wiki` take no tags: create first, then call `specivo_tag(op="add")` on the new ref (`FOO-123`, or `wiki:FOO/<slug>` for a page).
+- **Reuse existing tags.** Call `specivo_list_tags` once and pick from it before inventing names; `add` creates missing names on the fly, so typos and near-duplicates (`competitor` vs `competitors`) become new tags.
+- Keep them short, lowercase and hyphenated (`jira-alternative`), a handful per item: the topics someone would filter by, not every noun in the text.
+- `specivo_create_tag` (needs `manage_project`) is for curating the vocabulary up front, e.g. with colours; you don't need it for ordinary tagging.
+- **Never put tags, or other properties the tracker stores, into the body**: no YAML frontmatter, no `> **Tags**: ...` / `**Status**:` / `**Date**:` header blocks. Tags go through `specivo_tag`; dates and authors are recorded by Specivo; related pages are linked from the text with `[[Page Title]]`.
 
 ## Sprints and versions
 
@@ -261,6 +283,7 @@ Follow this order before guessing:
 - **Hard-coding status/tracker/priority IDs.** They vary between instances. Always call `specivo_list_lookups` once per session and reference by name when talking to the user.
 - **Creating wiki pages with underscores in titles.** Use spaces; let Specivo derive the slug.
 - **Duplicating the page title as an H1 inside the wiki body.** The title is already the heading.
+- **Writing tags into the body** (frontmatter or a `**Tags**:` line). Use `specivo_tag`, reusing names from `specivo_list_tags`.
 - **Skipping `specivo_setup_guide` on first use.** You will end up guessing tool names and parameters that the server already documents correctly for its current version.
 - **Searching broadly when you can scope by `project_key`.** Scoped searches are faster, cheaper, and more relevant.
 - **Treating a stale session as a Specivo problem.** If a tool call returns a session / auth error, the token or MCP connection is the issue — not Specivo's data.
