@@ -201,6 +201,7 @@ Rules that save pain later:
 - **Use spaces in titles, not underscores.** `"Testing Conventions"`, not `"Testing_Conventions"`. The slug is auto-generated from the title — underscores produce ugly slugs and page headings.
 - **Do not add a redundant H1** at the top of the body. The page title is already rendered as the heading; adding `# Testing Conventions` inside the body duplicates it.
 - **Markdown only.** Do not paste rendered HTML or other formats.
+- **Diagrams as Mermaid.** From Specivo 0.12.0, a fenced ```` ```mermaid ```` block in a wiki page, issue description or comment renders as a diagram (flowchart, sequence, class, state, ER, Gantt). Use it instead of ASCII art for architecture, flows and state machines. Keep labels plain text: rendering is strict, so HTML labels, `click` callbacks and `%%{init}%%` overrides are ignored. A diagram that fails to parse shows its source and an error, so check the syntax.
 - **Hierarchy via `parent_slug`.** Use it instead of trying to encode hierarchy in titles.
 
 For incremental changes:
