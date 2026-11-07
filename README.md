@@ -2,7 +2,7 @@
 
 Drop-in instructions that teach AI coding agents how to use [Specivo](https://github.com/specivo/specivo) — the self-hosted project tracker, wiki, and knowledge base — through its built-in **MCP server**. Load it once and your agent stops re-learning the conventions every session.
 
-The guidance is **project-agnostic** (issues, wiki, search, metadata, relations, sprints, versions, time logging) and the **same body ships in several formats**, one per agent ecosystem.
+The guidance is **project-agnostic** (issues, wiki, search, metadata, relations, sprints, versions, recurring tasks, time logging, AI usage) and the **same body ships in several formats**, one per agent ecosystem.
 
 ## The integration is the MCP server — these files are just wrappers
 
@@ -63,23 +63,15 @@ Paste the body of `shared/conventions.md` into whatever instruction or system-pr
 
 ## Connecting the MCP server
 
-**Give each agent its own service account — don't hand out your personal key.** Specivo has no per-seat pricing, so a dedicated account per agent is the recommended setup, not an optimization.
+1. Run a Specivo instance (0.13.0 or later for the AI usage tools).
+2. In Specivo, open **Your profile → API keys** and create a key.
+3. Point each agent's MCP config at `https://<your-specivo>/mcp/` with `Authorization: Bearer <key>`.
 
-1. Run a Specivo instance.
-2. **Create a service-account user per agent** — e.g. `claude-code`, `codex`, `cursor` — and grant each only the project access (role) it needs.
-3. Sign in as that account (or have an admin manage it) and generate its API key from **that account's** profile.
-4. Point each agent's MCP config at `https://<your-specivo>/mcp/` with that account's `Authorization: Bearer <key>`.
+**Use your personal key** for the agents you work with, and the same key for the AI usage reporter. Specivo links the reporter's usage to the issue your agent marked over MCP only when both belong to the same account, and AI subscriptions can only be managed with a personal key. The agent's changes are then recorded under your name; Specivo records which client (Claude Code, Codex, ...) opened each agent session.
 
-Why one account per agent:
+A service account per agent still makes sense for unattended automation (a bot, CI) that you want to scope or revoke on its own. Usage reported under your key is then not linked to the issues that account works on.
 
-- **Separable audit trail** — the activity feed shows exactly which agent did what, and distinguishes every agent from you and from each other.
-- **Independent revocation** — kill one agent's key without touching your login or the other agents.
-- **Scoped permissions** — give each agent only the roles/projects it needs; a read-only research agent and a write-access dev agent stay distinct.
-- **Self-assignment still works** — each agent reads its own `user_id` from `specivo_whoami` and assigns issues to itself.
-
-A single shared or personal key does work, but it's discouraged: every action is attributed to you, and you can't revoke or scope one agent without affecting the rest.
-
-Example (Codex CLI, `~/.codex/config.toml`) — using the `codex` service account's key:
+Example (Codex CLI, `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.specivo]
@@ -89,6 +81,18 @@ url = "https://your-specivo.example.com/mcp/"
 [mcp_servers.specivo.http_headers]
 Authorization = "Bearer spv_your_api_key_here"
 ```
+
+## AI usage reporting (optional)
+
+Specivo can show what AI work cost per issue. The [ai-usage reporter](https://github.com/specivo/ai-usage-reporter) reads the token logs of Claude Code, Codex, Gemini CLI and OpenCode and pushes them to Specivo from each tool's hooks (`ai-usage init`, then `ai-usage hooks install --tool all`; see its README). Use the same personal API key as your MCP config. Specivo then files each agent session's usage under the issue the agent marked over MCP (moved to In Progress, assigned to itself, or started a timer on).
+
+The skill teaches agents to mark the issue in their first turn, keep one issue per session, and check the attribution when they close the issue. It does this only after you opt in, so agents without the reporter don't change issue states or start timers for nothing. Add this line to your global `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` or project rules:
+
+```markdown
+Specivo AI usage reporting: on
+```
+
+Remove the line (or change `on` to `off`) to turn it off. Cursor has no reporter hook, so leave it out there.
 
 ## Updating
 

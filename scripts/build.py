@@ -25,7 +25,7 @@ BODY = ROOT / "shared" / "conventions.md"
 # folder it is symlinked to under ~/.claude/skills/<name>/).
 FRONTMATTER = """---
 name: specivo
-description: Use whenever the user mentions Specivo, asks to create/update/search issues, work with wiki pages, log time, manage sprints or versions, or interact with a Specivo project tracker in any way. Also trigger proactively when Specivo MCP tools (mcp__specivo__*) are available and the conversation involves project tracking, issue workflows, knowledge base search, or when finishing work that should be recorded against a ticket. Covers every Specivo interaction pattern so agents behave consistently across projects without re-learning conventions each session.
+description: Use whenever the user mentions Specivo, asks to create/update/search issues, work with wiki pages, log time or AI usage, manage sprints, versions or recurring tasks, or interact with a Specivo project tracker in any way. Also trigger proactively when Specivo MCP tools (mcp__specivo__*) are available and the conversation involves project tracking, issue workflows, knowledge base search, or when finishing work that should be recorded against a ticket. Covers every Specivo interaction pattern so agents behave consistently across projects without re-learning conventions each session.
 ---
 """
 
