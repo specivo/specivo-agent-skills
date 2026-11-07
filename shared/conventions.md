@@ -349,16 +349,18 @@ Specivo records the tokens AI tools use as AI usage entries and prices them into
 ```
 specivo_ai_usage(op="list", issue_ref="FOO-123")          # entries on an issue (or project_key=)
 specivo_ai_usage(op="list", date_from="YYYY-MM-DD")       # no project: entries in your name, unassigned too
+specivo_ai_usage(op="list", session_id="...")             # your entries from one agent session, any project
 specivo_ai_usage(op="get", entry_id=N)                    # one entry, with how it was attributed
 specivo_ai_usage(op="update", entry_id=N, issue_ref="FOO-123")  # move it ("" clears the issue)
 specivo_ai_usage(op="exclude", entry_id=N)                # leave it out of reports ("include" undoes)
 specivo_ai_usage_report(project_key="FOO", group_by="issue", preset="30d")
+specivo_ai_usage_report(issue_ref="FOO-123", group_by="")  # one issue's total (include_sub_issues=true)
 specivo_ai_subscriptions(op="list")                       # also presets, add, update, end, delete
 specivo_log_ai_usage(tool="claude-code", model="...", input_tokens=N, output_tokens=N, issue_ref="FOO-123")
 ```
 
-- `ai_usage` `list` filters: `user_login`, `tool`, `model`, `cost_type`, `date_from`/`date_to`, `excluded`, `unassigned`, `offset`/`limit` (up to 100). Entries from the reporter keep their token counts: only project, issue and comments change, and they are excluded, never deleted.
-- `ai_usage_report` totals spend: `group_by` is a comma list of `user`, `project`, `issue`, `tool`, `provider`, `model`, `cost_type`, `branch`; `period` adds `day`/`week`/`month` buckets; dates are `date_from`/`date_to` or `preset` (`7d`, `30d`, `this_month`, `last_month`); `sort="spend"`. Without `project_key` it covers the whole instance (administrators only). `spend` includes subscription fees; `api_equivalent` is what the tokens would cost pay-per-use, not a bill.
+- `ai_usage` `list` filters: `user_login`, `tool`, `model`, `cost_type`, `date_from`/`date_to`, `excluded`, `unassigned`, `session_id`, `offset`/`limit` (up to 100). Your own entries show the agent session they came from as `session=`; `session_id` lists that session's entries. Entries from the reporter keep their token counts: only project, issue and comments change, and they are excluded, never deleted.
+- `ai_usage_report` totals spend: `group_by` is a comma list of `user`, `project`, `issue`, `tool`, `provider`, `model`, `cost_type`, `branch`; `period` adds `day`/`week`/`month` buckets; dates are `date_from`/`date_to` or `preset` (`7d`, `30d`, `this_month`, `last_month`); `sort="spend"`. Without `project_key` it covers the whole instance (administrators only); `issue_ref` narrows it to one issue in that issue's project, with `include_sub_issues=true` for the issues below it. `spend` includes subscription fees; `api_equivalent` is what the tokens would cost pay-per-use, not a bill.
 - `ai_subscriptions` holds the user's flat-rate plans (Claude Pro/Max, ChatGPT Plus/Pro, Cursor, Copilot, Google AI), which price subscription usage. Map an invoice to a `plan_key` with `op="presets"`; register one period per invoice with the amount actually charged, tax included; prefer `end` to `delete`. It needs the person's own unlimited API key: project-limited keys and service accounts are refused.
 - `log_ai_usage` is for a one-off entry with figures the user gives you (for example from Claude Code's `/cost` or a provider's usage page) for usage the reporter does not send. Never use it for usage the reporter sends: that counts it twice.
 
@@ -378,7 +380,7 @@ Usage after a mark belongs to that issue until the next mark. Usage before the s
 2. **No issue yet**: research, then create the issue (In Progress, assigned to you) as soon as the task is clear.
 3. **Switching tasks in the same session is fine**: mark the next issue when you start on it. Don't mark issues you only read, comment on or triage for the user; a status or assignee change marks.
 4. **Subagents**: tell a subagent which issue it works on; it marks that issue in its first step.
-5. **Close**: resolve the issue. To report spending in the closing note, only if the user wants it, use `specivo_ai_usage(op="list", issue_ref=...)` and total `api_equivalent`; the latest turns arrive a minute or so after they end.
+5. **Close**: resolve the issue. To report spending in the closing note, only if the user wants it, take the total line of `specivo_ai_usage_report(issue_ref=..., group_by="")`; the latest turns arrive a minute or so after they end. To check where your session's usage went, read the `session=` of one of your entries and list `specivo_ai_usage(op="list", session_id=...)`.
 6. Never also log the same usage with `specivo_log_ai_usage` (that would count it twice). Use that tool only for figures the user gives you for usage the reporter does not send.
 
 If entries never show up, ask the user to run `ai-usage status` or `ai-usage doctor`.
