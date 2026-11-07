@@ -366,25 +366,24 @@ specivo_log_ai_usage(tool="claude-code", model="...", input_tokens=N, output_tok
 
 ### Reporting your own usage against issues (opt-in)
 
-Follow this part only when the user's instructions (CLAUDE.md, AGENTS.md, rules files) contain the line `Specivo AI usage reporting: on`. The line means the reporter and its hooks are installed and the MCP key and the reporter key belong to the same person. Don't check for the reporter yourself. Without the line, skip this part.
+Follow this part only when the user's instructions (CLAUDE.md, AGENTS.md, rules files) contain the line `Specivo AI usage reporting: on`. The line means the AI usage reporter and its hooks are installed and the MCP key and the reporter key belong to the same person. Don't check for the reporter yourself. Without the line, skip this part.
 
-How the reporter's entries find an issue: each tool session becomes one entry per model per UTC day. Unless `SPECIVO_ISSUE` was set when the tool started, Specivo gives the entry the issue your MCP session last marked. These calls mark an issue:
+How usage finds its issue: the reporter reads your own Specivo calls from the session's log (only the tool name and `issue_ref`) and splits the session at each call that **marks** an issue:
 
-- `specivo_update_issue` that moves it into a status of category `active` (e.g. In Progress), or assigns it to you;
-- `specivo_timer(op="start", issue_ref=...)`.
+- `specivo_update_issue` that sets a status or an assignee (e.g. In Progress, assigned to you);
+- `specivo_create_issue` with an active status or assigned to you;
+- `specivo_timer(op="start")`.
 
-`specivo_create_issue` never marks, even with a status and an assignee, and an update that changes nothing (already In Progress and yours) doesn't either. The hook pushes about 30 seconds after each turn, and an entry keeps the issue it got first. So mark early:
+Usage after a mark belongs to that issue until the next mark. Usage before the session's first mark belongs to the first marked issue, so research done before the issue existed counts toward it. A subagent's usage belongs to the issue it marks itself, or else to the issue marked when it started. `SPECIVO_ISSUE` in the environment overrides all of this for the whole session.
 
-1. **Start, in your first turn, before any research.** With an issue: `specivo_update_issue(issue_ref, status_id=<active status>, assigned_to_id=<your user_id>)`. If it is already In Progress and yours, use `specivo_timer(op="start", issue_ref=...)` instead.
-2. **No issue yet.** Research first if needed, but create the issue in this same session as soon as the task is clear, then mark it with `specivo_update_issue` (set In Progress and assign yourself there, not in `create_issue`). The whole session then counts toward it.
-3. **One issue per session.** Don't move other issues to an active status or assign them to yourself during the session; that moves the attribution. If the user asks you to, mark your own issue again afterwards with `specivo_timer(op="start")`. For the next task, suggest a new session.
-4. **Close.** Stop your timer (`op="stop"` logs the time; `op="discard"` if the user doesn't track time). Check that `specivo_ai_usage(op="list", issue_ref=...)` shows this session's entries. If not, list your own entries for today; move the ones that are clearly this session's with `op="update"`, and otherwise tell the user. Then resolve the issue. Put the AI spend in the closing note only if the user wants it: total the tokens and `api_equivalent` from the list, and say the last turns are not in yet (they arrive when the session ends).
+1. **Mark the issue when you start working on it**: set it In Progress and assign it to yourself with `specivo_update_issue` (repeating this on an issue that is already In Progress and yours is fine; it marks it again). Don't use `specivo_timer` just to mark: there is one timer per person, and parallel agents stop each other's timers. Start a timer only when the user tracks time that way.
+2. **No issue yet**: research, then create the issue (In Progress, assigned to you) as soon as the task is clear.
+3. **Switching tasks in the same session is fine**: mark the next issue when you start on it. Don't mark issues you only read, comment on or triage for the user; a status or assignee change marks.
+4. **Subagents**: tell a subagent which issue it works on; it marks that issue in its first step.
+5. **Close**: resolve the issue. To report spending in the closing note, only if the user wants it, use `specivo_ai_usage(op="list", issue_ref=...)` and total `api_equivalent`; the latest turns arrive a minute or so after they end.
+6. Never also log the same usage with `specivo_log_ai_usage` (that would count it twice). Use that tool only for figures the user gives you for usage the reporter does not send.
 
-Limits:
-
-- Specivo keeps one MCP agent session per API key until it has been idle for 30 minutes (the default). A new tool session that calls Specivo within that time continues it and inherits the last marked issue until it marks its own: another reason to mark in the first turn.
-- Parallel sessions of one person can't be told apart this way, and there is one timer per user. Start each parallel session with `SPECIVO_ISSUE=FOO-123` in its environment; it wins over everything.
-- If entries never show up, ask the user to run `ai-usage status` or `ai-usage doctor`.
+If entries never show up, ask the user to run `ai-usage status` or `ai-usage doctor`.
 
 ## When the task is unclear
 
