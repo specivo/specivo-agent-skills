@@ -342,6 +342,8 @@ specivo_timer(op="discard")                              # drops it, logs nothin
 
 Log time only when the user asks you to, or when there is an explicit project convention that you track time against issues. Don't fabricate durations. Starting a timer stops and logs any timer you already have running.
 
+**Your own working time as an agent:** when the `ai-usage` reporter runs for you (version 0.6.0 or later measures Claude Code and Codex), don't log it. The reporter measures it from the session's log and Specivo shows it as measured agent time (see AI usage below). Time an agent logs by hand is shown as an estimate, is left out of people's hours, and counts only on issues without measured time. Use `specivo_log_time` / `specivo_timer` for a person's own hours when they ask you to, or in a client without a reporter. Parallel agents share one timer per person, so they never use `specivo_timer`.
+
 ## AI usage
 
 Specivo records the tokens AI tools use as AI usage entries and prices them into spend reports. Most entries come from the [`ai-usage` reporter](https://github.com/specivo/ai-usage-reporter), which reads the tools' local logs and pushes them from the tools' hooks. You cannot see your own token counters: never estimate or invent token numbers.
@@ -363,6 +365,7 @@ specivo_log_ai_usage(tool="claude-code", model="...", input_tokens=N, output_tok
 - `ai_usage_report` totals spend: `group_by` is a comma list of `user`, `project`, `issue`, `tool`, `provider`, `model`, `cost_type`, `branch`; `period` adds `day`/`week`/`month` buckets; dates are `date_from`/`date_to` or `preset` (`7d`, `30d`, `this_month`, `last_month`); `sort="spend"`. Without `project_key` it covers the whole instance (administrators only); `issue_ref` narrows it to one issue in that issue's project, with `include_sub_issues=true` for the issues below it. `spend` includes subscription fees; `api_equivalent` is what the tokens would cost pay-per-use, not a bill.
 - `ai_subscriptions` holds the user's flat-rate plans (Claude Pro/Max, ChatGPT Plus/Pro, Cursor, Copilot, Google AI), which price subscription usage. Map an invoice to a `plan_key` with `op="presets"`; register one period per invoice with the amount actually charged, tax included; prefer `end` to `delete`. It needs the person's own unlimited API key: project-limited keys and service accounts are refused.
 - `log_ai_usage` is for a one-off entry with figures the user gives you (for example from Claude Code's `/cost` or a provider's usage page) for usage the reporter does not send. Never use it for usage the reporter sends: that counts it twice.
+- **Measured agent time.** The reporter also sends how long the agent actually worked (`active=1310s (v1)` on an entry; entries without it are "not measured", not zero). It shows as wall clock (the union of the working stretches, the headline) and agent time (summed over parallel threads) on the issue's Time and AI usage tabs, as an `Agent time: … wall clock, … summed (measured)` line in `specivo_show_issue`, and as `agent_time=` / `wall=` per row and total in `specivo_ai_usage_report`. A total's wall clock is its own union, so it is not the sum of its rows. On instances that receive work activity, the issue's Agents tab also shows what the agent did on its machine (tool runs by kind, files changed, test runs, a timeline), at the privacy level the user chose in the reporter.
 
 ### Reporting your own usage against issues (opt-in)
 
@@ -380,7 +383,7 @@ Usage after a mark belongs to that issue until the next mark. Usage before the s
 2. **No issue yet**: research, then create the issue (In Progress, assigned to you) as soon as the task is clear.
 3. **Switching tasks in the same session is fine**: mark the next issue when you start on it. Don't mark issues you only read, comment on or triage for the user; a status or assignee change marks.
 4. **Subagents**: tell a subagent which issue it works on; it marks that issue in its first step.
-5. **Close**: resolve the issue. To report spending in the closing note, only if the user wants it, take the total line of `specivo_ai_usage_report(issue_ref=..., group_by="")`; the latest turns arrive a minute or so after they end. To check where your session's usage went, read the `session=` of one of your entries and list `specivo_ai_usage(op="list", session_id=...)`.
+5. **Close**: resolve the issue. Don't log hours for your own work; the reporter measures it. To report spending or time in the closing note, only if the user wants it, take the total line of `specivo_ai_usage_report(issue_ref=..., group_by="")` (spend, `agent_time=`, `wall=`); the latest turns arrive a minute or so after they end. To check where your session's usage went, read the `session=` of one of your entries and list `specivo_ai_usage(op="list", session_id=...)`.
 6. Never also log the same usage with `specivo_log_ai_usage` (that would count it twice). Use that tool only for figures the user gives you for usage the reporter does not send.
 
 If entries never show up, ask the user to run `ai-usage status` or `ai-usage doctor`.
@@ -405,6 +408,7 @@ Follow this order before guessing:
 - **Skipping `specivo_setup_guide` on first use.** You will end up guessing tool names and parameters that the server already documents correctly for its current version.
 - **Searching broadly when you can scope by `project_key`.** Scoped searches are faster, cheaper, and more relevant.
 - **Estimating token counts, or logging usage the reporter already sends** with `specivo_log_ai_usage`. You can't see your counters, and the reporter's entries would count twice.
+- **Logging your own working time when the reporter measures it.** Guessed agent hours run several times higher than measured ones; they show only as an estimate and never replace the measured time.
 - **Treating a stale session as a Specivo problem.** If a tool call returns a session / auth error, the token or MCP connection is the issue — not Specivo's data.
 
 ## Output style when reporting to the user
