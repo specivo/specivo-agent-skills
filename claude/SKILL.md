@@ -78,6 +78,12 @@ Guidance:
 - **Self-assign when the user tells you to pick up the work.** Fetch `user_id` from `whoami` once per session and reuse it.
 - **Version mapping**: if the user is on a release branch (e.g. `release/1.4.2`), look up the matching version with `specivo_list_versions(project_key="FOO")` and set `fixed_version_id`. If there is no matching version, ask before creating one.
 
+### Estimates
+
+From Specivo 0.17.0, issues have three built-in hour estimates. Set them on `specivo_create_issue` / `specivo_update_issue` with `estimated_hours`, `original_estimate_hours` and `remaining_estimate_hours` (decimal hours, `1.5` = 1 h 30 min; `0` clears one; omit a parameter to keep its value). **Never store estimates in a metadata key.** Setting `estimated_hours` does not fill the original estimate: for a first estimate, pass both if you want both.
+
+`specivo_show_issue` shows the estimates plus `Spent hours` (people's logged time, not agent time). For "how many hours is this release or sprint", call `specivo_list_version_issues` / `specivo_list_sprint_issues` with `fields` `default` or `full`: each issue line ends with `[hours: est .., orig .., rem .., spent ..]`, and the `Hours (N issues): ...` line under the header totals the whole listing.
+
 ### Moving an issue through its states
 
 When you begin work on an issue, transition it immediately so the board reflects reality:
