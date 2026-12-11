@@ -2,6 +2,8 @@
 
 Drop-in instructions that teach AI coding agents how to use [Specivo](https://github.com/specivo/specivo) — the self-hosted project tracker, wiki, and knowledge base — through its built-in **MCP server**. Load it once and your agent stops re-learning the conventions every session.
 
+Overview with a before/after example, install per agent and an MCP toolset picker: **[specivo.io/agent-skills](https://specivo.io/agent-skills/)**.
+
 The guidance is **project-agnostic** (issues and relations, plans as `precedes` relations, wiki and typed links, context packs, search, metadata and tags, agenda and rescheduling, decisions and glossary, meetings, AI usage) and the **same body ships in several formats**, one per agent ecosystem. It holds conventions and judgement; parameters come from the server's own tool help.
 
 ## The integration is the MCP server — these files are just wrappers
