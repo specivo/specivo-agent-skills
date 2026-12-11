@@ -2,11 +2,11 @@
 
 Drop-in instructions that teach AI coding agents how to use [Specivo](https://github.com/specivo/specivo) — the self-hosted project tracker, wiki, and knowledge base — through its built-in **MCP server**. Load it once and your agent stops re-learning the conventions every session.
 
-The guidance is **project-agnostic** (issues, wiki, search, metadata, relations, sprints, versions, recurring tasks, time logging, AI usage and measured agent time) and the **same body ships in several formats**, one per agent ecosystem.
+The guidance is **project-agnostic** (issues and relations, plans as `precedes` relations, wiki and typed links, context packs, search, metadata and tags, agenda and rescheduling, decisions and glossary, meetings, AI usage) and the **same body ships in several formats**, one per agent ecosystem. It holds conventions and judgement; parameters come from the server's own tool help.
 
 ## The integration is the MCP server — these files are just wrappers
 
-Specivo exposes an HTTP **MCP** server (tools `mcp__specivo__*` / `specivo_*`). That protocol is client-agnostic: Claude Code, Codex, Cursor, Windsurf, Cline, and anything else that speaks MCP can talk to it with `Authorization: Bearer <key>`. The files in this repo are thin, per-client wrappers around one shared set of conventions — they don't add capability, they make agents *use the tools well*.
+Specivo exposes an HTTP **MCP** server (tools `mcp__specivo__*` / `specivo_*`). That protocol is client-agnostic: Claude Code, Codex, Cursor, Hermes, Windsurf, Cline, and anything else that speaks MCP can talk to it with `Authorization: Bearer <key>`. The files in this repo are thin, per-client wrappers around one shared set of conventions — they don't add capability, they make agents *use the tools well*.
 
 The server also serves its own live, version-matched guidance: call `specivo_setup_guide(format="claude"|"cursor"|"generic")`. When it disagrees with anything here, trust the server — it knows what tools it ships today.
 
@@ -80,7 +80,7 @@ Example (Codex CLI, `~/.codex/config.toml`):
 ```toml
 [mcp_servers.specivo]
 enabled = true
-url = "https://your-specivo.example.com/mcp/"
+url = "https://your-specivo.example.com/mcp/?toolsets=core,planning,meetings,knowledge"
 
 [mcp_servers.specivo.http_headers]
 Authorization = "Bearer spv_your_api_key_here"
@@ -88,7 +88,7 @@ Authorization = "Bearer spv_your_api_key_here"
 
 ## AI usage reporting (optional)
 
-Specivo can show what AI work cost per issue. The [ai-usage reporter](https://github.com/specivo/ai-usage-reporter) reads the token logs of Claude Code, Codex, Gemini CLI and OpenCode and pushes them to Specivo from each tool's hooks (`ai-usage init`, then `ai-usage hooks install --tool all`; see its README). Use the same personal API key as your MCP config. Specivo then files each agent session's usage under the issue the agent marked over MCP (moved to In Progress or assigned to itself).
+Specivo can show what AI work cost per issue. The [ai-usage reporter](https://github.com/specivo/ai-usage-reporter) reads the token logs of Claude Code, Codex, Gemini CLI, OpenCode and Hermes and pushes them to Specivo from each tool's hooks (`ai-usage init`, then `ai-usage hooks install --tool all`; see its README). Use the same personal API key as your MCP config. Specivo then files each agent session's usage under the issue the agent marked over MCP (moved to In Progress or assigned to itself).
 
 The skill teaches agents to mark each issue when they start on it (In Progress, assigned to themselves) and not to log their own time. It does this only after you opt in, so agents without the reporter don't change issue states for nothing. Add this line to your global `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` or project rules:
 
@@ -96,11 +96,11 @@ The skill teaches agents to mark each issue when they start on it (In Progress, 
 Specivo AI usage reporting: on
 ```
 
-Remove the line (or change `on` to `off`) to turn it off. Cursor has no reporter hook, so leave it out there.
+Remove the line (or change `on` to `off`) to turn it off. Cursor has no reporter hook, so leave it out there. Hermes runs the reporter itself (the plugin's `usage_report` setting).
 
 ## Updating
 
-Specivo adds tools often. The skill handles that by telling agents to call `specivo_setup_guide` once per session, which returns the live tool list from your server — so you rarely need to update these files when Specivo ships features. Pull the latest when you want refreshed conventions or anti-patterns.
+Specivo adds tools often. The skill tells agents to call `specivo_setup_guide` once per session and to read a tool's own help (`specivo_setup_guide(tool=...)`) for its parameters, so new tools and parameters work without an update here. Pull the latest when you want refreshed conventions.
 
 ## Contributing
 
