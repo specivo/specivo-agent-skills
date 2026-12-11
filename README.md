@@ -57,15 +57,19 @@ Codex has no skill-triggering system; it loads `AGENTS.md` every turn. Either:
 
 Copy `cursor/.cursorrules` to the root of your project (or paste its body into your existing `.cursorrules`). Cursor includes it on every turn in that workspace.
 
+### Hermes Agent
+
+Nothing to do: the [Specivo plugin for Hermes](https://github.com/specivo/hermes-agent-specivo) bundles `claude/SKILL.md` as `specivo:specivo`.
+
 ### Windsurf / Gemini CLI / generic LLMs
 
 Paste the body of `shared/conventions.md` into whatever instruction or system-prompt mechanism your agent supports. It's vendor-neutral — it's about how to use the tools, not about any specific model.
 
 ## Connecting the MCP server
 
-1. Run a Specivo instance (0.13.0 or later for the AI usage tools).
+1. Run a Specivo instance.
 2. In Specivo, open **Your profile → API keys** and create a key.
-3. Point each agent's MCP config at `https://<your-specivo>/mcp/` with `Authorization: Bearer <key>`.
+3. Point each agent's MCP config at `https://<your-specivo>/mcp/` with `Authorization: Bearer <key>`. That URL loads only the `core` toolset; add `?toolsets=core,planning,meetings,knowledge` (or `?toolsets=all`) for the tools beyond issues and the wiki. Clients with their own tool search, such as Claude Code, can use `all`.
 
 **Use your personal key** for the agents you work with, and the same key for the AI usage reporter. Specivo links the reporter's usage to the issue your agent marked over MCP only when both belong to the same account, and AI subscriptions can only be managed with a personal key. The agent's changes are then recorded under your name; Specivo records which client (Claude Code, Codex, ...) opened each agent session.
 
@@ -84,9 +88,9 @@ Authorization = "Bearer spv_your_api_key_here"
 
 ## AI usage reporting (optional)
 
-Specivo can show what AI work cost per issue. The [ai-usage reporter](https://github.com/specivo/ai-usage-reporter) reads the token logs of Claude Code, Codex, Gemini CLI and OpenCode and pushes them to Specivo from each tool's hooks (`ai-usage init`, then `ai-usage hooks install --tool all`; see its README). Use the same personal API key as your MCP config. Specivo then files each agent session's usage under the issue the agent marked over MCP (moved to In Progress, assigned to itself, or started a timer on).
+Specivo can show what AI work cost per issue. The [ai-usage reporter](https://github.com/specivo/ai-usage-reporter) reads the token logs of Claude Code, Codex, Gemini CLI and OpenCode and pushes them to Specivo from each tool's hooks (`ai-usage init`, then `ai-usage hooks install --tool all`; see its README). Use the same personal API key as your MCP config. Specivo then files each agent session's usage under the issue the agent marked over MCP (moved to In Progress or assigned to itself).
 
-The skill teaches agents to mark the issue in their first turn, keep one issue per session, and check the attribution when they close the issue. It does this only after you opt in, so agents without the reporter don't change issue states or start timers for nothing. Add this line to your global `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` or project rules:
+The skill teaches agents to mark each issue when they start on it (In Progress, assigned to themselves) and not to log their own time. It does this only after you opt in, so agents without the reporter don't change issue states for nothing. Add this line to your global `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` or project rules:
 
 ```markdown
 Specivo AI usage reporting: on
@@ -100,7 +104,7 @@ Specivo adds tools often. The skill handles that by telling agents to call `spec
 
 ## Contributing
 
-Found a pattern that trips agents up, or a convention worth codifying? Open an issue or PR against **`shared/conventions.md`** (then run `scripts/build.py`). One rule: keep it project-agnostic — the skill intentionally knows nothing about any specific deployment.
+Found a pattern that trips agents up, or a convention worth codifying? Open an issue or PR against **`shared/conventions.md`** (then run `scripts/build.py`). After a change, refresh the Hermes plugin's copy there with `make skill`. One rule: keep it project-agnostic — the skill intentionally knows nothing about any specific deployment.
 
 ## License
 
