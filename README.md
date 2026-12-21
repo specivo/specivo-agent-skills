@@ -10,7 +10,7 @@ The guidance is **project-agnostic** (issues and relations, plans as `precedes` 
 
 Specivo exposes an HTTP **MCP** server (tools `mcp__specivo__*` / `specivo_*`). That protocol is client-agnostic: Claude Code, Codex, Cursor, Hermes, Windsurf, Cline, and anything else that speaks MCP can talk to it with `Authorization: Bearer <key>`. The files in this repo are thin, per-client wrappers around one shared set of conventions — they don't add capability, they make agents *use the tools well*.
 
-The server also serves its own live, version-matched guidance: call `specivo_setup_guide(format="claude"|"cursor"|"generic")`. When it disagrees with anything here, trust the server — it knows what tools it ships today.
+The server also serves version-matched guidance. Call `specivo_setup_guide(format="generic")` for plain Markdown, or choose the `claude` or `cursor` format. Follow the tool help for the server you are connected to.
 
 ## Layout
 
@@ -102,7 +102,9 @@ Remove the line (or change `on` to `off`) to turn it off. Cursor has no reporter
 
 ## Updating
 
-Specivo adds tools often. The skill tells agents to call `specivo_setup_guide` once per session and to read a tool's own help (`specivo_setup_guide(tool=...)`) for its parameters, so new tools and parameters work without an update here. Pull the latest when you want refreshed conventions.
+Use the 0.20.0 skill release with Specivo 0.20.0. If your server is older, keep the previous skill until you upgrade the server. See the [changelog](CHANGELOG.md) for what changed.
+
+The skill tells agents to call `specivo_setup_guide` once per session and to read a tool's own help (`specivo_setup_guide(tool=...)`) for its current parameters.
 
 ## Contributing
 
