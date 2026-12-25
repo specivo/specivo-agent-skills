@@ -102,7 +102,7 @@ Remove the line (or change `on` to `off`) to turn it off. Cursor has no reporter
 
 ## Updating
 
-Use the 0.20.0 skill release with Specivo 0.20.0. If your server is older, keep the previous skill until you upgrade the server. See the [changelog](CHANGELOG.md) for what changed.
+Use the 0.21.0 skill release with Specivo 0.21.0. If your server is older, keep the previous skill until you upgrade the server. See the [changelog](CHANGELOG.md) for what changed.
 
 The skill tells agents to call `specivo_setup_guide` once per session and to read a tool's own help (`specivo_setup_guide(tool=...)`) for its current parameters.
 
